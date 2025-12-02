@@ -1,0 +1,116 @@
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UIS = game:GetService("UserInputService")
+
+local BlockRemote = ReplicatedStorage:WaitForChild("BlockRemote")
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 330, 0, 420)
+frame.Position = UDim2.new(0.5, -165, 0.5, -210)
+frame.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+frame.Parent = screenGui
+
+local frameCorner = Instance.new("UICorner")
+frameCorner.CornerRadius = UDim.new(0, 15)
+frameCorner.Parent = frame
+
+-- Dragging
+local dragging
+local dragStart
+local startPos
+
+frame.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = frame.Position
+
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local delta = input.Position - dragStart
+		frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+	end
+end)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 45)
+title.BackgroundColor3 = Color3.fromRGB(150, 50, 255)
+title.TextColor3 = Color3.new(1, 1, 1)
+title.Text = "SOLIX BLOCK PANEL"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 20
+title.Parent = frame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 15)
+titleCorner.Parent = title
+
+-- update player list
+local function updateList()
+	for _, child in ipairs(frame:GetChildren()) do
+		if child.Name == "NameLabel" or child.Name == "BlockButton" then
+			child:Destroy()
+		end
+	end
+
+	local y = 55
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer then
+
+			local nameLabel = Instance.new("TextLabel")
+			nameLabel.Name = "NameLabel"
+			nameLabel.Size = UDim2.new(0, 160, 0, 40)
+			nameLabel.Position = UDim2.new(0, 10, 0, y)
+			nameLabel.BackgroundColor3 = Color3.fromRGB(60, 170, 255)
+			nameLabel.TextColor3 = Color3.new(0, 0, 0)
+			nameLabel.Text = plr.Name
+			nameLabel.Font = Enum.Font.GothamMedium
+			nameLabel.TextSize = 18
+			nameLabel.Parent = frame
+
+			local nc = Instance.new("UICorner")
+			nc.CornerRadius = UDim.new(0, 10)
+			nc.Parent = nameLabel
+
+			local blockBtn = Instance.new("TextButton")
+			blockBtn.Name = "BlockButton"
+			blockBtn.Size = UDim2.new(0, 120, 0, 40)
+			blockBtn.Position = UDim2.new(0, 180, 0, y)
+			blockBtn.BackgroundColor3 = Color3.fromRGB(255, 60, 60)
+			blockBtn.TextColor3 = Color3.new(1, 1, 1)
+			blockBtn.Text = "BLOCK"
+			blockBtn.Font = Enum.Font.GothamBold
+			blockBtn.TextSize = 18
+			blockBtn.Parent = frame
+
+			local bc = Instance.new("UICorner")
+			bc.CornerRadius = UDim.new(0, 10)
+			bc.Parent = blockBtn
+
+			blockBtn.MouseButton1Click:Connect(function()
+				BlockRemote:FireServer(plr) -- REAL BLOCK CALL
+				blockBtn.Text = "BLOCKED"
+				blockBtn.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+			end)
+
+			y += 50
+		end
+	end
+end
+
+Players.PlayerAdded:Connect(updateList)
+Players.PlayerRemoving:Connect(updateList)
+updateList()
